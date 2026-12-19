@@ -1,0 +1,6 @@
+public/
+__pycache__/
+*.pyc
+.DS_Store
+ios/*.xcodeproj/xcuserdata/
+ios/**/xcuserdata/

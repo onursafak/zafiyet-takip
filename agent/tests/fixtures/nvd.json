@@ -1,0 +1,13 @@
+{"resultsPerPage":2,"startIndex":0,"totalResults":2,"vulnerabilities":[
+{"cve":{"id":"CVE-2026-1001","published":"2026-12-08T10:15:00.000","lastModified":"2026-12-09T12:00:00.000",
+"cisaExploitAdd":"2026-12-09","cisaActionDue":"2026-12-30","cisaRequiredAction":"Apply mitigations per vendor instructions or discontinue use of the product if mitigations are unavailable.",
+"descriptions":[{"lang":"en","value":"A heap-based buffer overflow in FortiOS SSL-VPN may allow a remote unauthenticated attacker to execute arbitrary code via crafted requests."}],
+"metrics":{"cvssMetricV31":[{"type":"Primary","cvssData":{"baseScore":9.8,"baseSeverity":"CRITICAL","vectorString":"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}}]},
+"weaknesses":[{"description":[{"lang":"en","value":"CWE-122"}]}],
+"configurations":[{"nodes":[{"cpeMatch":[{"vulnerable":true,"criteria":"cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*","versionStartIncluding":"7.4.0","versionEndExcluding":"7.4.8"}]}]}],
+"references":[{"url":"https://fortiguard.fortinet.com/psirt/FG-IR-26-100","tags":["Vendor Advisory"]}]}},
+{"cve":{"id":"CVE-2026-1002","published":"2026-12-09T08:00:00.000","lastModified":"2026-12-09T08:00:00.000",
+"descriptions":[{"lang":"en","value":"Prototype pollution in examplelib allows property injection."}],
+"metrics":{},"weaknesses":[{"description":[{"lang":"en","value":"CWE-1321"}]}],
+"references":[{"url":"https://github.com/example/examplelib/commit/abc123","tags":["Patch"]}]}}
+]}

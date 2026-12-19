@@ -1,0 +1,54 @@
+name: Zafiyet ajanı
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # her saat başı +17 dk (UTC). GitHub yoğunlukta birkaç dk geciktirebilir.
+  workflow_dispatch: {}      # Actions sekmesinden elle çalıştırma
+  push:
+    branches: [main]
+    paths: ["agent/**", ".github/workflows/**"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: zafiyet-ajani
+  cancel-in-progress: false
+
+jobs:
+  tara-ve-yayimla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testler
+        run: python -m unittest discover -s agent/tests
+
+      - name: Pages ayarları
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Ajanı çalıştır
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}   # isteğe bağlı, ücretsiz alınabilir
+          PREVIOUS_URL: ${{ steps.pages.outputs.base_url }}/data/vulns.json
+        run: python agent/main.py --out public
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: GitHub Pages'e yayımla
+        id: deployment
+        uses: actions/deploy-pages@v4

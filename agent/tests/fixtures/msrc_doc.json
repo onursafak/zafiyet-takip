@@ -1,0 +1,7 @@
+{"DocumentTracking":{"CurrentReleaseDate":"2026-12-08T08:00:00Z"},
+"ProductTree":{"Branch":[{"Items":[{"Items":[{"ProductID":"12345","Value":"Windows Server 2022"},{"ProductID":"12346","Value":"Windows 11 Version 24H2 for x64-based Systems"}]}]}],"FullProductName":[{"ProductID":"12345","Value":"Windows Server 2022"},{"ProductID":"12346","Value":"Windows 11 Version 24H2 for x64-based Systems"}]},
+"Vulnerability":[{"CVE":"CVE-2026-2001","Title":{"Value":"Windows Kernel Elevation of Privilege Vulnerability"},
+"Threats":[{"Type":3,"Description":{"Value":"Important"},"ProductID":["12345"]},{"Type":1,"Description":{"Value":"Publicly Disclosed:No;Exploited:Yes;Latest Software Release:Exploitation Detected"}}],
+"CVSSScoreSets":[{"BaseScore":7.8,"Vector":"CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H","ProductID":["12345"]}],
+"ProductStatuses":[{"ProductID":["12345","12346"],"Type":3}],
+"Remediations":[{"Description":{"Value":"5050001"},"URL":"https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5050001","Type":2,"ProductID":["12345"]},{"Description":{"Value":"5050002"},"URL":"","Type":2,"ProductID":["12346"]}]}]}

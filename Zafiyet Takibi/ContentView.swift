@@ -1,21 +1,10 @@
-//
-//  ContentView.swift
-//  Zafiyet Takibi
-//
-//  Created by Onur safak Gorurum on 19.12.2026.
-//
-
 import SwiftUI
 
+/// Xcode şablonundan kalan giriş görünümü; uygulamanın asıl ekranı RootView'dur.
 struct ContentView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
+        RootView()
+            .environment(AppStore.shared)
     }
 }
 

@@ -1,0 +1,29 @@
+{
+  "_aciklama": "Ajan ayarları. Gün değerleri: ilk çalıştırmada ve her çalıştırmada geriye doğru kaç günün taranacağı.",
+  "first_run_days": 14,
+  "lookback_days": 3,
+  "retention_days": 21,
+  "kev_retention_days": 365,
+  "max_items": 4000,
+  "nvd": { "enabled": true },
+  "kev": { "enabled": true },
+  "ghsa": { "enabled": true, "type": "reviewed" },
+  "msrc": { "enabled": true, "months_back": 2 },
+  "rss_feeds": [
+    {
+      "name": "Fortinet",
+      "vendor": "Fortinet",
+      "url": "https://www.fortiguard.com/rss/ir.xml"
+    },
+    {
+      "name": "Cisco",
+      "vendor": "Cisco",
+      "url": "https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml"
+    },
+    {
+      "name": "Palo Alto Networks",
+      "vendor": "Palo Alto Networks",
+      "url": "https://security.paloaltonetworks.com/rss.xml"
+    }
+  ]
+}
