@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 import main  # noqa: E402
 import model  # noqa: E402
-from sources import nvd, kev, ghsa, msrc, rss  # noqa: E402
+from sources import nvd, kev, ghsa, msrc, rss, news, threat  # noqa: E402
 
 FIX = os.path.join(HERE, "fixtures")
 NOW = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
@@ -30,6 +30,10 @@ def cfg():
     with open(os.path.join(os.path.dirname(HERE), "config.json"), encoding="utf-8") as f:
         c = json.load(f)
     c["rss_feeds"] = [{"name": "Fortinet", "vendor": "Fortinet", "url": "x"}]
+    b = c["bulletin"]
+    b["news_feeds"] = [{"name": "Haber", "url": "x"}]
+    b["advisory_feeds"] = [{"name": "USOM", "kind": "advisory", "turkey": True, "url": "x"}]
+    b["focus_vendors"] = ["Fortinet"]
     return c
 
 
@@ -44,6 +48,10 @@ def fetchers():
         "ghsa": lambda: ghsa.fetch(NOW, get_json_h=lambda u, h=None: (json.loads(fx("ghsa.json")), {})),
         "msrc": lambda: msrc.fetch(NOW, 2, get_json=msrc_get),
         "rss:Fortinet": lambda: rss.fetch({"name": "Fortinet", "vendor": "Fortinet", "url": "x"}, get_text=lambda u: fx("fortinet.xml")),
+        "news:Haber": lambda: news.fetch({"name": "Haber", "url": "x"}, ["Fortinet"], get_text=lambda u: fx("news.xml")),
+        "news:USOM": lambda: news.fetch({"name": "USOM", "kind": "advisory", "turkey": True, "url": "x"}, get_text=lambda u: fx("usom.xml")),
+        "ransomware": lambda: threat.fetch_ransomware({"days": 3}, NOW, get_json=lambda u: json.loads(fx("ransomware.json"))),
+        "threatfox": lambda: threat.fetch_threatfox("k", NOW, post_json=lambda b: json.loads(fx("threatfox.json"))),
     }
 
 

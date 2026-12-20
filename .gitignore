@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 ios/*.xcodeproj/xcuserdata/
 ios/**/xcuserdata/
+_yedek/

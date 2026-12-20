@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Haber</title>
+<item><title>Hackers exploit FortiOS zero-day CVE-2026-1001 in attacks</title><link>https://news.example/forti-zero-day</link>
+<description>&lt;p&gt;Fortinet warns of actively exploited flaw.&lt;/p&gt;</description><pubDate>Thu, 10 Dec 2026 08:00:00 GMT</pubDate></item>
+<item><title>Turkish bank hit by data breach</title><link>https://news.example/turkey-bank</link>
+<description>A bank in Istanbul disclosed a breach.</description><pubDate>Wed, 09 Dec 2026 10:00:00 GMT</pubDate></item>
+<item><title>Generic security tips for holidays</title><link>https://news.example/tips</link>
+<description>Stay safe.</description><pubDate>Wed, 09 Dec 2026 09:00:00 GMT</pubDate></item>
+<item><title>Old story</title><link>https://news.example/old</link><description>old</description><pubDate>Mon, 01 Dec 2025 09:00:00 GMT</pubDate></item>
+</channel></rss>

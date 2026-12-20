@@ -34,6 +34,9 @@ jobs:
       - name: Testler
         run: python -m unittest discover -s agent/tests
 
+      - name: Yapay zekâ paketi (anahtar varsa kullanılır)
+        run: pip install --quiet "anthropic>=1.0"
+
       - name: Pages ayarları
         id: pages
         uses: actions/configure-pages@v5
@@ -42,6 +45,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}   # isteğe bağlı, ücretsiz alınabilir
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # isteğe bağlı: Claude ile Türkçe özet ve kılavuz
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}     # isteğe bağlı: ThreatFox (ücretsiz, auth.abuse.ch)
+          OTX_API_KEY: ${{ secrets.OTX_API_KEY }}               # isteğe bağlı: AlienVault OTX (ücretsiz)
           PREVIOUS_URL: ${{ steps.pages.outputs.base_url }}/data/vulns.json
         run: python agent/main.py --out public
 

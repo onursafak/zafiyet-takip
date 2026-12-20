@@ -19,6 +19,7 @@ struct ZafiyetTakipApp: App {
             // Bir sonraki çalışmayı hemen planla, sonra veriyi indir ve gerekiyorsa bildir
             BackgroundRefresh.schedule()
             let newItems = await AppStore.shared.refresh()
+            await BulletinStore.shared.refresh()
             await Notifier.notify(newItems)
         }
     }

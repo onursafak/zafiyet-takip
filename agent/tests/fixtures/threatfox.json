@@ -1,0 +1,5 @@
+{"query_status":"ok","data":[
+ {"ioc":"1.2.3.4:443","ioc_type":"ip:port","threat_type":"botnet_cc","threat_type_desc":"Botnet C&C","malware_printable":"Cobalt Strike","first_seen":"2026-12-10 05:00:00 UTC","tags":["cs"]},
+ {"ioc":"evil.com.tr","ioc_type":"domain","threat_type":"botnet_cc","malware_printable":"Cobalt Strike","first_seen":"2026-12-10 06:00:00 UTC","tags":null},
+ {"ioc":"http://x.example/a","ioc_type":"url","threat_type":"payload_delivery","malware_printable":"AgentTesla","first_seen":"2026-12-10 04:00:00 UTC"}
+]}

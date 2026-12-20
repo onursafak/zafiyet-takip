@@ -1,0 +1,6 @@
+[
+ {"victim":"ornek-sirket.com.tr","group":"akira","country":"TR","discovered":"2026-12-09 14:00:00.000000","url":"https://www.ransomware.live/id/abc"},
+ {"victim":"acme.com","group":"lockbit5","country":"US","discovered":"2026-12-09 12:00:00"},
+ {"victim":"beta.de","group":"lockbit5","country":"DE","discovered":"2026-12-08 12:00:00"},
+ {"victim":"old.fr","group":"play","country":"FR","discovered":"2026-11-01 12:00:00"}
+]

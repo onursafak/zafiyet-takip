@@ -77,6 +77,8 @@ struct GuideStep: Codable, Hashable {
 struct PatchGuide: Codable, Hashable {
     var priority: String?
     var steps: [GuideStep]
+    /// "ai": kılavuz yapay zekâ ile bu açığa özel yazıldı; yoksa şablon
+    var source: String?
 }
 
 struct Vulnerability: Codable, Identifiable, Hashable {

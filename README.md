@@ -119,3 +119,29 @@ python -m unittest discover -s agent/tests -v
 - Kılavuzlar şablonla üretilir; açıklamalar kaynak dilinde (İngilizce) gösterilir.
 - Cisco ve Fortinet RSS akışları her zaman CVE numarası içermez. Bu durumda kayıt bülten numarasıyla listelenir ve NVD eşleşmesi gelince ayrıca görünür.
 - Yama durumları cihazda tutulur, ekip içinde paylaşılmaz.
+
+---
+
+## Bülten ve yapay zekâ (v2)
+
+Ajan her çalıştırmada `data/bulletin.json` da yayımlar. Uygulamadaki **Bülten** sekmesi bunu okur:
+
+| Bölüm | Kaynak |
+|---|---|
+| Bugün bilmen gereken 5 şey | Yapay zekâ özeti (anahtar yoksa şablon) |
+| Acil | Son 7 günde CISA KEV'e eklenen / istismar edilen açıklar + son 3 günün kritik açıkları |
+| Gündem | BleepingComputer, The Hacker News, SecurityWeek, Dark Reading |
+| Tehdit | CISA Advisories, USOM, ransomware.live (Türkiye mağdurları ayrı), isteğe bağlı ThreatFox ve AlienVault OTX |
+
+Türkiye ile ilgili öğeler ve `config.json > bulletin.focus_vendors` ile uygulamadaki **Ürünlerim** listesine uyanlar öne çıkar.
+
+### İsteğe bağlı GitHub Secrets
+
+| Secret | Ne işe yarar |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude ile Türkçe özet, 1-5 öncelik, açığa özel yama kılavuzu ve günün özeti. Yoksa şablon kullanılır. |
+| `ABUSECH_AUTH_KEY` | abuse.ch ThreatFox göstergeleri (ücretsiz anahtar: auth.abuse.ch) |
+| `OTX_API_KEY` | AlienVault OTX tehdit raporları (ücretsiz hesap) |
+
+Maliyet sınırları `config.json > ai` altında: çalıştırma başına en fazla 40 özet ve 8 kılavuz; her sonuç `data/ai-cache.json` içinde saklanır, aynı öğe tekrar özetlenmez. Varsayılan model `claude-haiku-5-5`.
+Pages ana sayfasında (index.html) her kaynağın ve yapay zekânın durumu, harcanan token sayısıyla birlikte görünür.

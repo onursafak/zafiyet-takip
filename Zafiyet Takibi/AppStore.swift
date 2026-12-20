@@ -41,6 +41,12 @@ final class AppStore {
     private(set) var kevCount = 0
     private var watchedIDs: Set<String> = []
     private var matchCounts: [UUID: Int] = [:]
+    /// Ürün başına eşleşen zafiyetler ve kart sayıları (Ürünlerim ekranı)
+    private(set) var productItems: [UUID: [Vulnerability]] = [:]
+    private(set) var productStats: [UUID: ProductStats] = [:]
+    private(set) var allWatchedStats = ProductStats()
+    /// Veri, ürün listesi veya yama durumu değişince artar; ekranlar önbelleklerini buna göre yeniler.
+    private(set) var revision = 0
     private(set) var statuses: [String: PatchStatus] = [:]
     private(set) var notes: [String: String] = [:]
     private var seenIDs: Set<String> = []
@@ -138,10 +144,12 @@ final class AppStore {
         var ids: Set<String> = []
         var counts: [UUID: Int] = [:]
         var matched: [Vulnerability] = []
+        var perProduct: [UUID: [Vulnerability]] = [:]
         for v in items {
             var hit = false
             for p in watched where p.matches(v) {
                 counts[p.id, default: 0] += 1
+                perProduct[p.id, default: []].append(v)
                 hit = true
             }
             if hit { ids.insert(v.id); matched.append(v) }
@@ -149,6 +157,23 @@ final class AppStore {
         watchedIDs = ids
         matchCounts = counts
         watchedItems = matched
+        productItems = perProduct
+        recomputeProductStats()
+    }
+
+    /// Kart sayıları yama durumuna bağlı olduğu için durum değişince de yeniden hesaplanır.
+    private func recomputeProductStats() {
+        var stats: [UUID: ProductStats] = [:]
+        for (id, list) in productItems {
+            stats[id] = ProductStats(list, status: status(for:))
+        }
+        productStats = stats
+        allWatchedStats = ProductStats(watchedItems, status: status(for:))
+        revision &+= 1
+    }
+
+    func stats(for product: WatchedProduct) -> ProductStats {
+        productStats[product.id] ?? ProductStats()
     }
 
     /// Daha önce görülmemiş ve bildirim kurallarına uyan kayıtlar.
@@ -199,6 +224,7 @@ final class AppStore {
     func setStatus(_ status: PatchStatus, for id: String) {
         statuses[id] = status == .new ? nil : status
         save(statuses, to: "statuses.json")
+        recomputeProductStats()
     }
 
     func note(for id: String) -> String { notes[id] ?? "" }
@@ -226,4 +252,28 @@ final class AppStore {
         guard let data = try? Data(contentsOf: Self.fileURL(name)) else { return nil }
         return try? JSONDecoder().decode(type, from: data)
     }
+}
+
+/// Bir ürün kartında gösterilen sayılar. "Açık" = Yamalandı / Etkilenmiyoruz olarak işaretlenmemiş.
+struct ProductStats: Equatable {
+    var total = 0
+    var open = 0
+    var openCriticalHigh = 0
+    var openExploited = 0
+    var latest: Date? = nil
+
+    init() {}
+
+    init(_ list: [Vulnerability], status: (String) -> PatchStatus) {
+        total = list.count
+        for v in list {
+            if let d = v.publishedDate, d > (latest ?? .distantPast) { latest = d }
+            guard !status(v.id).isClosed else { continue }
+            open += 1
+            if v.severity >= .high { openCriticalHigh += 1 }
+            if v.kev || v.exploited { openExploited += 1 }
+        }
+    }
+
+    var closed: Int { total - open }
 }

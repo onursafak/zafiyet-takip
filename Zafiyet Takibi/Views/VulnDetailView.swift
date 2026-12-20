@@ -83,7 +83,11 @@ struct VulnDetailView: View {
                 } header: {
                     Text("Yama kılavuzu")
                 } footer: {
-                    Text("Kılavuz, üretici bülteni ve kaynak verilerinden şablonla otomatik üretilir. Uygulamadan önce bülteni mutlaka okuyun.")
+                    if guide.source == "ai" {
+                        Label("Bu kılavuz yapay zekâ ile bu açığa özel hazırlandı. Uygulamadan önce üretici bültenini mutlaka okuyun.", systemImage: "sparkles")
+                    } else {
+                        Text("Kılavuz, üretici bülteni ve kaynak verilerinden şablonla otomatik üretilir. Uygulamadan önce bülteni mutlaka okuyun.")
+                    }
                 }
             }
 

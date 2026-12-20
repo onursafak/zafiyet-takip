@@ -1,56 +1,64 @@
 import SwiftUI
 
+/// Ürünlerim ekranındaki gezinme hedefi. productID nil ise tüm ürünlerin birleşik listesi.
+struct ProductRoute: Hashable {
+    var productID: UUID?
+}
+
 struct ProductsView: View {
     @Environment(AppStore.self) private var store
-    @State private var filter = VulnFilter(hideClosed: true)
     @State private var showAdd = false
 
     var body: some View {
-        let matches = filter.apply(store.watchedItems, store: store)
         NavigationStack {
             List {
-                Section("Takip ettiğim ürünler") {
-                    ForEach(store.watched) { product in
-                        HStack {
-                            Text(product.displayName)
-                            Spacer()
-                            Text("\(store.matchCount(for: product))")
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
+                if !store.watched.isEmpty {
+                    if store.watched.count > 1 {
+                        Section {
+                            NavigationLink(value: ProductRoute(productID: nil)) {
+                                ProductCard(title: "Tüm ürünlerim", systemImage: "square.stack.3d.up",
+                                            stats: store.allWatchedStats)
+                            }
                         }
                     }
-                    .onDelete { offsets in
-                        store.watched.remove(atOffsets: offsets)
+                    Section {
+                        ForEach(store.watched) { product in
+                            NavigationLink(value: ProductRoute(productID: product.id)) {
+                                ProductCard(title: product.displayName, systemImage: "shippingbox",
+                                            stats: store.stats(for: product))
+                            }
+                        }
+                        .onDelete { offsets in
+                            store.watched.remove(atOffsets: offsets)
+                        }
+                        .onMove { from, to in
+                            store.watched.move(fromOffsets: from, toOffset: to)
+                        }
+                    } header: {
+                        Text("Takip ettiğim ürünler")
+                    } footer: {
+                        Text("Sayılar yalnızca yaması bekleyen kayıtları gösterir (Yamalandı veya Etkilenmiyoruz olarak işaretlenenler düşülür).")
                     }
+                }
+                Section {
                     Button {
                         showAdd = true
                     } label: {
                         Label("Ürün veya üretici ekle", systemImage: "plus.circle")
                     }
                 }
-
-                if !store.watched.isEmpty {
-                    Section {
-                        ForEach(matches) { v in
-                            NavigationLink(value: v.id) { VulnRow(vuln: v) }
-                        }
-                        if matches.isEmpty {
-                            Text(filter.hideClosed ? "Açık zafiyet yok. 🎉" : "Eşleşen zafiyet yok.")
-                                .foregroundStyle(.secondary)
-                        }
-                    } header: {
-                        Text("Ürünlerimi etkileyen zafiyetler (\(matches.count))")
-                    }
-                }
             }
             .navigationTitle("Ürünlerim")
+            .navigationDestination(for: ProductRoute.self) { route in
+                ProductVulnsView(productID: route.productID)
+            }
             .navigationDestination(for: String.self) { id in
                 VulnDetailView(vulnID: id)
             }
-            .searchable(text: $filter.query, prompt: "Ara")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { EditButton() }
-                ToolbarItem(placement: .topBarTrailing) { FilterMenu(filter: $filter) }
+                if !store.watched.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) { EditButton() }
+                }
             }
             .refreshable { await store.refresh() }
             .sheet(isPresented: $showAdd) { AddProductView() }
@@ -59,7 +67,7 @@ struct ProductsView: View {
                     ContentUnavailableView {
                         Label("Henüz ürün eklemediniz", systemImage: "star")
                     } description: {
-                        Text("Kullandığınız üreticileri ve ürünleri ekleyin (ör. Fortinet FortiOS, Microsoft Exchange). Yalnızca bunları etkileyen zafiyetler burada listelenir ve bildirilir.")
+                        Text("Kullandığınız üreticileri ve ürünleri ekleyin (ör. Fortinet FortiOS, Microsoft Exchange). Her ürün ayrı bir kartta, kendi zafiyet sayılarıyla görünür.")
                     } actions: {
                         Button("Ürün ekle") { showAdd = true }
                             .buttonStyle(.borderedProminent)
@@ -67,6 +75,182 @@ struct ProductsView: View {
                 }
             }
         }
+    }
+}
+
+/// Bir ürünün özet kartı: yama bekleyen, kritik/yüksek ve aktif sömürülen sayıları.
+struct ProductCard: View {
+    let title: String
+    let systemImage: String
+    let stats: ProductStats
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Label(title, systemImage: systemImage)
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer()
+                if stats.open > 0 {
+                    Text("\(stats.open) açık")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(stats.openExploited > 0 ? .red : .primary)
+                } else if stats.total > 0 {
+                    Label("Tamam", systemImage: "checkmark.seal.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.green)
+                }
+            }
+            HStack(spacing: 6) {
+                CountPill(count: stats.openExploited, text: "Sömürülen", systemImage: "flame.fill", color: .red)
+                CountPill(count: stats.openCriticalHigh, text: "Kritik/Yüksek", systemImage: "exclamationmark.octagon.fill", color: .purple)
+            }
+            Text(footerText)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var footerText: String {
+        if stats.total == 0 { return "Akışta eşleşen kayıt yok" }
+        var parts = ["Toplam \(stats.total)"]
+        if stats.closed > 0 { parts.append("\(stats.closed) kapatıldı") }
+        if let latest = stats.latest {
+            parts.append("son: " + latest.formatted(.relative(presentation: .named)))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+private struct CountPill: View {
+    let count: Int
+    let text: String
+    let systemImage: String
+    let color: Color
+
+    var body: some View {
+        let active = count > 0
+        Label("\(count) \(text)", systemImage: systemImage)
+            .font(.caption.weight(.semibold))
+            .monospacedDigit()
+            .padding(.vertical, 3)
+            .padding(.horizontal, 8)
+            .foregroundStyle(active ? color : .secondary)
+            .background((active ? color : Color.secondary).opacity(0.12), in: Capsule())
+    }
+}
+
+// MARK: - Tek ürünün zafiyetleri
+
+/// Öncelik grupları: önce aktif sömürülenler, sonra önem derecesine göre.
+enum PriorityGroup: Int, CaseIterable, Identifiable {
+    case exploited, critical, high, other
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .exploited: "Aktif sömürülen — önce bunlar"
+        case .critical: "Kritik"
+        case .high: "Yüksek"
+        case .other: "Orta, düşük ve belirsiz"
+        }
+    }
+
+    static func of(_ v: Vulnerability) -> PriorityGroup {
+        if v.kev || v.exploited { return .exploited }
+        switch v.severity {
+        case .critical: return .critical
+        case .high: return .high
+        default: return .other
+        }
+    }
+}
+
+struct ProductVulnsView: View {
+    @Environment(AppStore.self) private var store
+    let productID: UUID?
+
+    @State private var filter = VulnFilter(hideClosed: true)
+    @State private var groups: [GroupEntry] = []
+    @State private var shownCount = 0
+
+    private struct RebuildKey: Equatable {
+        var filter: VulnFilter
+        var revision: Int
+    }
+
+    struct GroupEntry: Identifiable {
+        let group: PriorityGroup
+        let items: [Vulnerability]
+        var id: Int { group.rawValue }
+    }
+
+    private var title: String {
+        guard let productID else { return "Tüm ürünlerim" }
+        return store.watched.first(where: { $0.id == productID })?.displayName ?? "Ürün"
+    }
+
+    var body: some View {
+        List {
+            ForEach(groups) { entry in
+                Section {
+                    ForEach(entry.items) { v in
+                        NavigationLink(value: v.id) { VulnRow(vuln: v) }
+                    }
+                } header: {
+                    Text("\(entry.group.title) · \(entry.items.count)")
+                }
+            }
+            if shownCount == 0 {
+                Section {
+                    if !filter.query.isEmpty {
+                        ContentUnavailableView.search(text: filter.query)
+                    } else if filter.hideClosed {
+                        ContentUnavailableView("Açık zafiyet yok", systemImage: "checkmark.seal",
+                                               description: Text("Bu ürün için yaması bekleyen kayıt kalmadı. Kapatılanları görmek için filtre menüsünden \"Yamalananları gizle\"yi kapatın."))
+                    } else {
+                        ContentUnavailableView("Eşleşen zafiyet yok", systemImage: "tray")
+                    }
+                }
+                .listRowSeparator(.hidden)
+            }
+        }
+        .listStyle(.plain)
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $filter.query, prompt: "Bu üründe ara")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                FilterMenu(filter: $filter, baseline: VulnFilter(hideClosed: true))
+            }
+        }
+        .refreshable { await store.refresh() }
+        .onChange(of: RebuildKey(filter: filter, revision: store.revision), initial: true) {
+            rebuild()
+        }
+    }
+
+    private func rebuild() {
+        let source = productID.map { store.productItems[$0] ?? [] } ?? store.watchedItems
+        let bounds = TimeBoundaries()
+        let q = filter.query.normalizedForSearch
+        var buckets: [[Vulnerability]] = Array(repeating: [], count: PriorityGroup.allCases.count)
+        var count = 0
+        for v in source where filter.matchesBase(v, store: store, q: q) {
+            if filter.kevOnly && !(v.kev || v.exploited) { continue }
+            if filter.thisWeekOnly && bounds.bucket(for: v.publishedDate) == .older { continue }
+            guard filter.passesSeverity(v) else { continue }
+            buckets[PriorityGroup.of(v).rawValue].append(v)
+            count += 1
+        }
+        groups = PriorityGroup.allCases.compactMap { g in
+            buckets[g.rawValue].isEmpty ? nil : GroupEntry(group: g, items: buckets[g.rawValue])
+        }
+        shownCount = count
     }
 }
 

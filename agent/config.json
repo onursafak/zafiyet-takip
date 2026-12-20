@@ -5,10 +5,20 @@
   "retention_days": 21,
   "kev_retention_days": 365,
   "max_items": 4000,
-  "nvd": { "enabled": true },
-  "kev": { "enabled": true },
-  "ghsa": { "enabled": true, "type": "reviewed" },
-  "msrc": { "enabled": true, "months_back": 2 },
+  "nvd": {
+    "enabled": true
+  },
+  "kev": {
+    "enabled": true
+  },
+  "ghsa": {
+    "enabled": true,
+    "type": "reviewed"
+  },
+  "msrc": {
+    "enabled": true,
+    "months_back": 2
+  },
   "rss_feeds": [
     {
       "name": "Fortinet",
@@ -25,5 +35,63 @@
       "vendor": "Palo Alto Networks",
       "url": "https://security.paloaltonetworks.com/rss.xml"
     }
-  ]
+  ],
+  "bulletin": {
+    "_aciklama": "Uygulamadaki Bülten sekmesi. focus_vendors: şirketinizde kullanılan üreticiler (ör. \"Fortinet\", \"Microsoft\"); bunlarla ilgili haber ve açıklar öne çıkar. Ürün listesi uygulamada da eşleştirilir.",
+    "enabled": true,
+    "focus_vendors": [],
+    "retention_days": 4,
+    "urgent_days": 7,
+    "critical_days": 3,
+    "max_urgent": 25,
+    "max_news": 60,
+    "max_threats": 60,
+    "brief_hours": 6,
+    "news_feeds": [
+      {
+        "name": "BleepingComputer",
+        "url": "https://www.bleepingcomputer.com/feed/"
+      },
+      {
+        "name": "The Hacker News",
+        "url": "https://feeds.feedburner.com/TheHackersNews"
+      },
+      {
+        "name": "SecurityWeek",
+        "url": "https://www.securityweek.com/feed/"
+      },
+      {
+        "name": "Dark Reading",
+        "url": "https://www.darkreading.com/rss.xml"
+      }
+    ],
+    "advisory_feeds": [
+      {
+        "name": "CISA Advisories",
+        "kind": "advisory",
+        "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml"
+      },
+      {
+        "name": "USOM Duyuruları",
+        "kind": "advisory",
+        "turkey": true,
+        "url": "https://www.usom.gov.tr/rss/duyuru.rss"
+      }
+    ],
+    "ransomware_live": {
+      "enabled": true,
+      "url": "https://api.ransomware.live/v2/recentvictims",
+      "days": 3,
+      "country": "TR"
+    }
+  },
+  "ai": {
+    "_aciklama": "ANTHROPIC_API_KEY GitHub Secret olarak eklenirse çalışır; yoksa şablon kullanılır. max_*: çalıştırma başına üst sınır (maliyet). Daha kaliteli ama pahalı model için \"claude-sonnet-5-5\" yazabilirsiniz.",
+    "enabled": true,
+    "model": "claude-haiku-5-5",
+    "effort": "low",
+    "max_summaries_per_run": 40,
+    "max_guides_per_run": 8,
+    "batch_size": 8
+  }
 }

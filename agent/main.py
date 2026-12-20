@@ -16,6 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import http_util  # noqa: E402
 import guide  # noqa: E402
+import bulletin  # noqa: E402
+from ai import AI  # noqa: E402
 from model import new_item, merge_item, now_utc, iso, parse_dt, SEVERITY_ORDER  # noqa: E402
 from sources import nvd, kev, ghsa, msrc, rss  # noqa: E402
 
@@ -41,6 +43,22 @@ def load_previous(location):
         base.update(it)
         store[it["id"]] = base
     return store, parse_dt(data.get("generated_at"))
+
+
+def load_json(location, name):
+    """Önceki yayındaki yan dosyayı (bulletin.json, ai-cache.json) okur; yoksa None."""
+    if not location:
+        return None
+    base = location.rsplit("/", 1)[0]
+    path = f"{base}/{name}"
+    try:
+        if path.startswith("http"):
+            return http_util.get_json(path + f"?t={int(time.time())}")
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        print(f"[bilgi] {name} okunamadı ({e}).")
+        return None
 
 
 def keep(item, now, cfg):
@@ -108,6 +126,14 @@ def run(cfg, out_dir, previous, fetchers=None):
         items = items[: cfg["max_items"]]
         items.sort(key=sort_key, reverse=True)
 
+    # Bülten (acil + gündem + tehdit istihbaratı) ve isteğe bağlı yapay zekâ katmanı
+    bull = None
+    ai = None
+    if cfg.get("bulletin", {}).get("enabled", True):
+        ai = fetchers.get("ai") or AI(cfg.get("ai", {}), load_json(previous, "ai-cache.json"))
+        bull = bulletin.build(cfg, items, load_json(previous, "bulletin.json"), now, ai, fetchers)
+        _prune_cache(ai.cache, items, bull)
+
     meta = {
         "schema_version": SCHEMA_VERSION,
         "generated_at": iso(now),
@@ -116,27 +142,51 @@ def run(cfg, out_dir, previous, fetchers=None):
         "kev_count": sum(1 for i in items if i.get("kev")),
         "sources": status,
     }
+    if bull:
+        meta["bulletin_sources"] = bull["sources"]
+        meta["ai"] = bull["ai"]
     data_dir = os.path.join(out_dir, "data")
     os.makedirs(data_dir, exist_ok=True)
     with open(os.path.join(data_dir, "vulns.json"), "w", encoding="utf-8") as f:
         json.dump({**meta, "items": items}, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(data_dir, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
+    if bull:
+        with open(os.path.join(data_dir, "bulletin.json"), "w", encoding="utf-8") as f:
+            json.dump(bull, f, ensure_ascii=False, separators=(",", ":"))
+        with open(os.path.join(data_dir, "ai-cache.json"), "w", encoding="utf-8") as f:
+            json.dump(ai.cache, f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(_index_html(meta))
     print(f"Toplam {len(items)} kayıt yazıldı, {len(new_ids)} yeni.")
     return meta, items
 
 
+def _prune_cache(cache, vulns, bull):
+    """Yapay zekâ önbelleğini yalnızca yayında kalan öğelerle sınırla (dosya büyümesin)."""
+    live = {i["id"] for i in bull["news"] + bull["threats"]}
+    cache["summaries"] = {k: v for k, v in cache.get("summaries", {}).items() if k in live}
+    vids = {v["id"] for v in vulns}
+    cache["guides"] = {k: v for k, v in cache.get("guides", {}).items() if k in vids}
+
+
 def _index_html(meta):
+    from html import escape
+    srcs = {**meta["sources"], **{f"Bülten: {k}": v for k, v in meta.get("bulletin_sources", {}).items()}}
     rows = "".join(
-        f"<tr><td>{n}</td><td>{'✅' if s['ok'] else '❌'}</td><td>{s['count']}</td><td>{s.get('error', '')}</td></tr>"
-        for n, s in meta["sources"].items()
+        f"<tr><td>{escape(n)}</td><td>{'✅' if s['ok'] else '❌'}</td><td>{s['count']}</td><td>{escape(s.get('error', ''))}</td></tr>"
+        for n, s in srcs.items()
     )
+    ai = meta.get("ai") or {}
+    ai_line = (f"Yapay zekâ: açık ({escape(ai.get('model') or '')}) — bu çalıştırmada {ai.get('summaries', 0)} özet, "
+               f"{ai.get('guides', 0)} kılavuz, {ai.get('input_tokens', 0)} girdi / {ai.get('output_tokens', 0)} çıktı token."
+               if ai.get("enabled") else f"Yapay zekâ: kapalı — {escape(ai.get('reason') or '')}")
+    if ai.get("errors"):
+        ai_line += " Hatalar: " + escape("; ".join(ai["errors"]))
     return f"""<!DOCTYPE html><html lang="tr"><meta charset="utf-8"><title>Zafiyet Takip Verisi</title>
 <body style="font-family:-apple-system,sans-serif;max-width:760px;margin:2rem auto">
 <h1>Zafiyet Takip Verisi</h1><p>Son güncelleme: {meta['generated_at']} — {meta['count']} kayıt ({meta['kev_count']} KEV), bu çalıştırmada {meta['new_this_run']} yeni.</p>
-<p>Uygulama adresi: <code>data/vulns.json</code></p>
+<p>Uygulama adresi: <code>data/vulns.json</code> · Bülten: <code>data/bulletin.json</code></p><p>{ai_line}</p>
 <table border="1" cellpadding="6" style="border-collapse:collapse"><tr><th>Kaynak</th><th>Durum</th><th>Kayıt</th><th>Hata</th></tr>{rows}</table>
 </body></html>"""
 
